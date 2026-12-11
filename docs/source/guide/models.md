@@ -97,8 +97,10 @@ Optional modules can be combined on top of any of them:
 |---|---|
 | `waning_immunity=True` | Recovered → Susceptible at `waning_rate` |
 | `vaccination=True` | a Vaccinated compartment, with `vaccination_rate` and `vaccine_efficacy` |
-| `outcome="deaths"` | a Dead compartment; `mortality_rate` is the fraction of infections that die |
+| `outcome="deaths"` | a Dead compartment (non-living: it does not count in group sizes); `mortality_rate` is the fraction of infections that die |
 | `outcome="hospitalization"` | a Hospitalized compartment; `hospitalization_rate` is the fraction hospitalized |
+
+In custom models, mark death compartments with `non_living` (`model.non_living: [D]` in a CLI config); otherwise they count as living.
 
 ```python
 model = load_predefined_model("SIR", waning_immunity=True, vaccination=True)

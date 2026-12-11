@@ -754,9 +754,30 @@ def validate_config(config: Dict[str, Any]) -> Dict[str, Any]:
                 "Hospitalized → Recovered transition)"
             )
 
+    if model_type != "custom" and "non_living" in model_cfg:
+        errors.append(
+            "model.non_living applies to custom models only; predefined models "
+            "mark Dead as non-living through 'outcome: deaths'"
+        )
+
     if model_type == "custom":
         if "compartments" not in model_cfg:
             errors.append("Custom model requires 'model.compartments'")
+        non_living = model_cfg.get("non_living")
+        if non_living is not None:
+            if not isinstance(non_living, list):
+                errors.append(
+                    "model.non_living must be a list of compartment names; "
+                    f"got {non_living!r}"
+                )
+            elif isinstance(model_cfg.get("compartments"), list):
+                listing = ", ".join(str(c) for c in model_cfg["compartments"])
+                for name in non_living:
+                    if name not in model_cfg["compartments"]:
+                        errors.append(
+                            f"model.non_living '{name}' is not a declared "
+                            f"compartment. Compartments: {listing}"
+                        )
         if "transitions" not in model_cfg:
             errors.append("Custom model requires 'model.transitions'")
         else:
@@ -1015,6 +1036,7 @@ def build_model_from_config(
             parameters=params,
             use_default_population=True,
             default_population_size=pop_cfg.get("size", 100_000),
+            non_living=model_cfg.get("non_living"),
         )
 
     # Population — load before transitions so n_groups is correct when

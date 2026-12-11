@@ -95,7 +95,7 @@ Use `epydemix schema <MODEL>` to see their parameters.
 |---|---|---|---|
 | `waning_immunity: true` | Adds `Recovered → Susceptible` (loss of immunity) | `waning_rate` | SIS |
 | `vaccination: true` | Adds a `Vaccinated` compartment with `S → Vaccinated` and breakthrough `Vaccinated → Infected` at reduced rate | `vaccination_rate`, `vaccine_efficacy` | — |
-| `outcome: deaths` | Adds a `Dead` compartment with `Infected → Dead` | `mortality_rate` | — |
+| `outcome: deaths` | Adds a `Dead` compartment (non-living, so excluded from group sizes) with `Infected → Dead` | `mortality_rate` | — |
 | `outcome: hospitalization` | Adds a `Hospitalized` compartment with `Infected → Hospitalized → Recovered` | `hospitalization_rate`, `hospitalization_recovery_rate` | SIS |
 
 The three extensions are orthogonal — combine any of them on the same backbone. Module flags go under `model:` in YAML; their numeric rate parameters go in `parameters:` like any other rate.
@@ -159,6 +159,7 @@ model:
   #
   # The fields below are only needed for type: custom
   compartments: ["S", "E", "I", "R"]
+  # non_living: ["D"]               # compartments of the dead; excluded from group sizes
   transitions:
     - source: S
       target: E
