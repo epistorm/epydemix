@@ -97,8 +97,10 @@ Optional modules can be combined on top of any of them:
 |---|---|
 | `waning_immunity=True` | Recovered → Susceptible at `waning_rate` |
 | `vaccination=True` | a Vaccinated compartment, with `vaccination_rate` and `vaccine_efficacy` |
-| `outcome="deaths"` | a Dead compartment; `mortality_rate` is the fraction of infections that die |
+| `outcome="deaths"` | a Dead compartment (non-living: it does not count in group sizes); `mortality_rate` is the fraction of infections that die |
 | `outcome="hospitalization"` | a Hospitalized compartment; `hospitalization_rate` is the fraction hospitalized |
+
+In custom models, mark death compartments with `non_living` (`model.non_living: [D]` in a CLI config); otherwise they count as living.
 
 ```python
 model = load_predefined_model("SIR", waning_immunity=True, vaccination=True)
@@ -144,7 +146,7 @@ The `data` dictionary contains:
 | `t` | index of the current time step |
 | `pop` | current population, shape `(compartments, G)` |
 | `comp_indices` | compartment name → row of `pop` |
-| `pop_sizes` | total population of each group |
+| `pop_sizes` | living population of each group at the start of the step (equals the population sizes when no compartment is non-living) |
 | `contact_matrix` | contact matrices of the current date, by layer, plus `"overall"` |
 | `dt` | length of the time step, in days |
 

@@ -372,6 +372,12 @@ def test_vaccination_module_with_exposed_backbone(basic_population):
     )
 
 
+def test_deaths_outcome_marks_dead():
+    """outcome='deaths' marks Dead as non-living; other outcomes leave non_living empty."""
+    assert load_predefined_model("SIR", outcome="deaths").non_living == {"Dead"}
+    assert load_predefined_model("SIR", outcome="hospitalization").non_living == set()
+
+
 def test_outcome_deaths_module(basic_population):
     """Test add_outcome with deaths adds Dead compartment and I → Dead transition"""
     model = create_sir(transmission_rate=0.3, recovery_rate=0.1)

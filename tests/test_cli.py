@@ -658,6 +658,47 @@ class TestValidateInitialConditionNames:
         assert "'X' is not a compartment" in _errors(result)
 
 
+class TestCustomNonLiving:
+    """model.non_living marks custom compartments as outside the group sizes."""
+
+    @staticmethod
+    def _sird(**model_extra):
+        cfg = copy.deepcopy(CUSTOM_CONFIG)
+        cfg["model"]["compartments"] = ["S", "I", "R", "D"]
+        cfg["model"]["transitions"].append(
+            {"source": "I", "target": "D", "kind": "spontaneous", "params": "mu"}
+        )
+        cfg["parameters"]["mu"] = 0.01
+        cfg["model"].update(model_extra)
+        return cfg
+
+    def test_custom_non_living_builds(self):
+        cfg = self._sird(non_living=["D"])
+        assert validate_config(cfg)["valid"]
+        assert build_model_from_config(cfg).non_living == {"D"}
+
+    def test_custom_non_living_undeclared(self):
+        cfg = copy.deepcopy(CUSTOM_CONFIG)
+        cfg["model"]["non_living"] = ["Dead"]
+        result = validate_config(cfg)
+        assert not result["valid"]
+        errors = _errors(result)
+        assert "non_living" in errors and "Dead" in errors
+        assert "Compartments: S, I, R" in errors
+
+    def test_custom_non_living_not_a_list(self):
+        result = validate_config(self._sird(non_living="D"))
+        assert not result["valid"]
+        assert "non_living must be a list" in _errors(result)
+
+    def test_predefined_non_living_rejected(self):
+        cfg = copy.deepcopy(MINIMAL_CONFIG)
+        cfg["model"]["non_living"] = ["Dead"]
+        result = validate_config(cfg)
+        assert not result["valid"]
+        assert "outcome: deaths" in _errors(result)
+
+
 class TestCLIValidateRejectsContent:
     """The validate and run commands both refuse values that used to slip through."""
 

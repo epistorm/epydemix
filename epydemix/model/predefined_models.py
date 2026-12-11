@@ -343,7 +343,7 @@ def add_outcome(
     )
 
     if outcome == "deaths":
-        model.add_compartments(["Dead"])
+        model.add_compartments(["Dead"], alive=False)
         model.add_parameter("mortality_rate", mortality_rate)
         recovery_transition.params = "recovery_rate * (1 - mortality_rate)"
         model.add_transition(
