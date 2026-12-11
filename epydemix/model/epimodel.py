@@ -1,6 +1,6 @@
 import copy
 import inspect
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Set, Union
 
 import numpy as np
 import pandas as pd
@@ -52,6 +52,7 @@ class EpiModel:
         default_population_size: int = 100000,
         data_version: str = "v1.2.0",
         attribute: str = "age",
+        non_living: Optional[List[str]] = None,
     ) -> None:
         """
         Initializes the EpiModel instance.
@@ -73,6 +74,11 @@ class EpiModel:
             default_population_size (int, optional): The size of the default population when use_default_population is True. Defaults to 100000.
             data_version (str, optional): The git tag/version of the epydemix-data repository. Defaults to "v1.2.0".
             attribute (str, optional): The demographic attribute layer. Defaults to "age".
+            non_living (list, optional): Compartments (e.g. "Dead") that are excluded from group sizes. Defaults to none.
+
+        Raises:
+            ValueError: If a name in `non_living` is not one of the model's compartments.
+
         Returns:
             None
         """
@@ -90,11 +96,20 @@ class EpiModel:
         self.definitions = {}
         self.overrides = {}
         self.Cs = {}
+        self.non_living: Set[str] = set()
 
         # Handle default empty lists for compartments and contact layers
         if compartments is None:
             compartments = []
         self.add_compartments(compartments)
+
+        unknown = [c for c in (non_living or []) if c not in self.compartments_idx]
+        if unknown:
+            raise ValueError(
+                f"non_living compartments not in the model: {', '.join(map(str, unknown))}. "
+                f"Model compartments: {', '.join(map(str, self.compartments))}"
+            )
+        self.non_living.update(non_living or [])
 
         if contact_layers is None:
             contact_layers = ["school", "work", "home", "community"]
@@ -149,7 +164,11 @@ class EpiModel:
         # Compartments summary
         repr_str += f"Compartments: {len(self.compartments)}\n"
         if len(self.compartments) > 0:
-            repr_str += "  " + ", ".join(self.compartments) + "\n"
+            repr_str += "  " + ", ".join(self.compartments)
+            if self.non_living:
+                non_living = [c for c in self.compartments if c in self.non_living]
+                repr_str += f" (non-living: {', '.join(non_living)})"
+            repr_str += "\n"
         else:
             repr_str += "  No compartments defined\n"
 
@@ -291,12 +310,16 @@ class EpiModel:
             attribute=attribute,
         )
 
-    def add_compartments(self, compartments: Union[List, object]) -> None:
+    def add_compartments(
+        self, compartments: Union[List, object], alive: bool = True
+    ) -> None:
         """
         Adds compartments to the epidemic model.
 
         Args:
             compartments (list or object): A list of compartments or a single compartment to be added.
+            alive (bool, optional): If False, the added compartments are non-living and are excluded
+                from group sizes. Defaults to True.
 
         Raises:
             ValueError: If a compartment is already in the model or is repeated in the input.
@@ -336,6 +359,14 @@ class EpiModel:
                 max_idx + i
             )  # Assign a unique index to each compartment
 
+        if not alive:
+            self.non_living.update(compartments)
+
+    @property
+    def living_compartments(self) -> List[str]:
+        """Compartments that count towards group sizes, in model order."""
+        return [c for c in self.compartments if c not in self.non_living]
+
     @property
     def n_compartments(self) -> int:
         """Get total number of compartments."""
@@ -351,6 +382,7 @@ class EpiModel:
         """
         self.compartments = []
         self.compartments_idx = {}
+        self.non_living = set()
         self.clear_transitions()
 
     def remove_compartment(self, compartment: str) -> List[Transition]:
@@ -383,6 +415,7 @@ class EpiModel:
 
         self.compartments.remove(compartment)
         del self.transitions[compartment]
+        self.non_living.discard(compartment)
         self.compartments_idx = {comp: i for i, comp in enumerate(self.compartments)}
         return removed
 
