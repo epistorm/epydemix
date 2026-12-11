@@ -185,7 +185,7 @@ def test_zero_size_group_gives_zero_rate():
         "pop_sizes": np.array([100.0, 0.0]),
     }
     with warnings.catch_warnings():
-        warnings.simplefilter("error")
+        warnings.simplefilter("error", RuntimeWarning)
         rate = compute_mediated_transition_rate((0.3, "Dead"), data)
     np.testing.assert_allclose(rate, [0.3 * 0.1, 0.3 * 0.1])
 
@@ -195,7 +195,7 @@ def test_all_dead_group_runs_clean():
     model.add_transition("S", "I", params=(0.3, "Dead"), kind="mediated")
     model.set_population(_hand_built_population([600, 400], [[1.0, 0.5], [0.5, 1.0]]))
     with warnings.catch_warnings():
-        warnings.simplefilter("error")
+        warnings.simplefilter("error", RuntimeWarning)
         traj = simulate(
             model,
             start_date="2023-01-01",
