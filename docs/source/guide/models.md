@@ -146,7 +146,7 @@ The `data` dictionary contains:
 | `t` | index of the current time step |
 | `pop` | current population, shape `(compartments, G)` |
 | `comp_indices` | compartment name → row of `pop` |
-| `pop_sizes` | total population of each group |
+| `pop_sizes` | living population of each group at the start of the step (equals the population sizes when no compartment is non-living) |
 | `contact_matrix` | contact matrices of the current date, by layer, plus `"overall"` |
 | `dt` | length of the time step, in days |
 

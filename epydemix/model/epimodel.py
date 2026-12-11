@@ -103,6 +103,8 @@ class EpiModel:
             compartments = []
         self.add_compartments(compartments)
 
+        if isinstance(non_living, str):
+            non_living = [non_living]
         unknown = [c for c in (non_living or []) if c not in self.compartments_idx]
         if unknown:
             raise ValueError(
@@ -1402,13 +1404,16 @@ def compute_mediated_transition_rate(params, data):
     agent_idx = data["comp_indices"][params[1]]
     pop_sizes = data["pop_sizes"]
     # A group with no living members contributes no infection pressure
-    agent_fraction = np.divide(
-        data["pop"][agent_idx],
-        pop_sizes,
-        out=np.zeros(len(pop_sizes)),
-        where=pop_sizes > 0,
+    weighted = data["contact_matrix"]["overall"] * data["pop"][agent_idx]
+    interaction = np.sum(
+        np.divide(
+            weighted,
+            pop_sizes,
+            out=np.zeros_like(weighted, dtype=float),
+            where=pop_sizes > 0,
+        ),
+        axis=1,
     )
-    interaction = np.sum(data["contact_matrix"]["overall"] * agent_fraction, axis=1)
     return rate_eval * interaction
 
 

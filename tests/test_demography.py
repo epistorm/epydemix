@@ -211,3 +211,25 @@ def test_all_dead_group_runs_clean():
         )
     for arr in list(traj.compartments.values()) + list(traj.transitions.values()):
         assert not np.isnan(arr).any()
+
+
+def test_mediated_rate_bit_identical_to_original_formula():
+    rng = np.random.default_rng(12345)
+    C = rng.random((12, 12)) * 5
+    p = rng.random(12) * 1000
+    N = rng.random(12) * 5000 + 100
+    data = {
+        "parameters": {},
+        "t": 0,
+        "comp_indices": {"S": 0, "Dead": 1},
+        "contact_matrix": {"overall": C},
+        "pop": np.vstack([np.zeros(12), p]),
+        "pop_sizes": N,
+    }
+    rate = compute_mediated_transition_rate((0.37, "Dead"), data)
+    assert np.array_equal(rate, 0.37 * np.sum(C * p / N, axis=1))
+
+
+def test_non_living_single_string_is_one_name():
+    m = EpiModel(compartments=["S", "I", "Dead"], non_living="Dead")
+    assert m.non_living == {"Dead"}
