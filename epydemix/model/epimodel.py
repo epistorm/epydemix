@@ -1389,8 +1389,7 @@ def compute_mediated_transition_rate(params, data):
             - comp_indices: The indices of the compartments
             - contact_matrix: The contact matrix
             - pop: The population in different compartments
-            - pop_sizes: The living population per group at the start of the step
-              (excludes non-living compartments)
+            - pop_sizes: The living population per group at the start of the step (excludes non-living compartments)
     """
     if isinstance(params[0], str):
         t = data["t"]

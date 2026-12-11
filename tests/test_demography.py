@@ -66,9 +66,7 @@ def _hand_built_population(sizes, contacts):
 def _reference_trajectory():
     """2-group SIR, seed 42. The reference fixture was generated from this on pre-change code."""
     model = create_sir(transmission_rate=0.05, recovery_rate=0.1)
-    model.set_population(
-        _hand_built_population([6000, 4000], [[2.0, 1.0], [1.0, 3.0]])
-    )
+    model.set_population(_hand_built_population([6000, 4000], [[2.0, 1.0], [1.0, 3.0]]))
     return simulate(
         model,
         start_date="2023-01-01",
@@ -134,9 +132,7 @@ def test_unchanged_output_without_non_living():
 def test_pop_sizes_is_Nk_without_non_living():
     record = []
     model = create_sir(transmission_rate=0.05, recovery_rate=0.1)
-    model.set_population(
-        _hand_built_population([6000, 4000], [[2.0, 1.0], [1.0, 3.0]])
-    )
+    model.set_population(_hand_built_population([6000, 4000], [[2.0, 1.0], [1.0, 3.0]]))
 
     def kind(params, data):
         assert data["pop_sizes"] is model.population.Nk
@@ -166,7 +162,9 @@ def test_dead_excluded_from_pop_sizes():
     assert np.array_equal(record[0], [550, 350])
     for t in range(1, len(record)):
         for g, name in enumerate(["g0", "g1"]):
-            living = sum(traj.compartments[f"{c}_{name}"][t - 1] for c in ["S", "I", "R"])
+            living = sum(
+                traj.compartments[f"{c}_{name}"][t - 1] for c in ["S", "I", "R"]
+            )
             assert record[t][g] == living
 
 
