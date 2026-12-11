@@ -1221,6 +1221,12 @@ def stochastic_simulation(
     pop_sizes = epimodel.population.Nk
     comp_indices = epimodel.compartments_idx
 
+    # Non-living compartments do not count in the group sizes used by mediated
+    # transitions; with none marked, pop_sizes stays the static population sizes
+    living_idx = None
+    if epimodel.non_living:
+        living_idx = [comp_indices[c] for c in epimodel.living_compartments]
+
     # Pre-allocate arrays for rates and transitions
     rates = np.zeros((C, N), dtype=np.float64)
     new_pop = np.zeros((C, N), dtype=np.float64)
@@ -1251,6 +1257,9 @@ def stochastic_simulation(
                 "pop": compartments_evolution[t],
             }
         )
+
+        if living_idx is not None:
+            system_data["pop_sizes"] = compartments_evolution[t, living_idx].sum(axis=0)
 
         new_pop[:] = compartments_evolution[t]
 
@@ -1378,7 +1387,8 @@ def compute_mediated_transition_rate(params, data):
             - comp_indices: The indices of the compartments
             - contact_matrix: The contact matrix
             - pop: The population in different compartments
-            - pop_sizes: The population sizes
+            - pop_sizes: The living population per group at the start of the step
+              (excludes non-living compartments)
     """
     if isinstance(params[0], str):
         t = data["t"]
@@ -1390,10 +1400,15 @@ def compute_mediated_transition_rate(params, data):
     else:
         rate_eval = params[0]
     agent_idx = data["comp_indices"][params[1]]
-    interaction = np.sum(
-        data["contact_matrix"]["overall"] * data["pop"][agent_idx] / data["pop_sizes"],
-        axis=1,
+    pop_sizes = data["pop_sizes"]
+    # A group with no living members contributes no infection pressure
+    agent_fraction = np.divide(
+        data["pop"][agent_idx],
+        pop_sizes,
+        out=np.zeros(len(pop_sizes)),
+        where=pop_sizes > 0,
     )
+    interaction = np.sum(data["contact_matrix"]["overall"] * agent_fraction, axis=1)
     return rate_eval * interaction
 
 

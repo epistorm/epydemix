@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+* **The dead no longer count in infection pressure.** Compartments can be marked as non-living, with `EpiModel(non_living=[...])` or `add_compartments(..., alive=False)`, and are left out of each group's size in `I/N`. `load_predefined_model(..., outcome="deaths")` marks `Dead` automatically, so SIRD and SEIRD results change: as deaths accumulate, transmission is no longer diluted by the dead. Compartments that are not marked behave as before, and models without non-living compartments give identical results. A group with no living members now contributes zero infection pressure instead of a division by zero.
+
 ## [1.6.0] - 2026-11-12
 
 ### Added
